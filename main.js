@@ -271,10 +271,7 @@ const STAGES = [
 
 ipcMain.handle('download', async (_e, { id, url, quality, folder, compat, subs, overwrite }) => {
   // 인스타그램 릴스는 제목이 'Video by 계정명'으로 같아서 계정명_릴스코드로 저장한다
-  const isInsta = /instagram\.com\//.test(url);
-  const name = isInsta ? '%(channel)s_%(id)s' : '%(title)s';
-  // 인스타그램은 VP9·AV1로 받아지면 QuickTime에서 안 열린다. 릴스는 대부분 1080p 이하라 H.264를 항상 우선한다
-  if (isInsta) compat = true;
+  const name = /instagram\.com\//.test(url) ? '%(channel)s_%(id)s' : '%(title)s';
   const args = ['--no-playlist', '--newline', '--ffmpeg-location', ffmpegPath,
     // 제목·썸네일·최종 파일 경로를 출력한다. --print는 quiet를 켜므로 --no-quiet로 진행 로그를 다시 켠다
     '--no-simulate', '--no-quiet',
