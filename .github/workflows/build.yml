@@ -7,6 +7,26 @@ on:
   workflow_dispatch:
 
 jobs:
+  # main에 푸시했을 때 package.json 버전의 태그가 아직 없으면 새 버전으로 보고 릴리즈한다
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            tag="v$(node -p "require('./package.json').version")"
+            if ! gh release view "$tag" > /dev/null 2>&1 && ! git ls-remote --exit-code --tags origin "$tag" > /dev/null; then
+              echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   build:
     strategy:
       matrix:
@@ -42,8 +62,8 @@ jobs:
 
   # 로그인 없이 누구나 받을 수 있도록 Release에 올린다 (Actions 결과물은 로그인 필요)
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    if: needs.version.outputs.tag != ''
+    needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -54,11 +74,13 @@ jobs:
           path: out
           merge-multiple: true
       # GitHub 웹에서 Release를 먼저 만들어 태그를 붙인 경우에는 이미 있는 Release에 파일만 올린다
+      # main 푸시로 릴리즈할 때는 이 커밋에 태그를 만들며 Release를 만든다
       - run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" out/*.zip install.sh --clobber
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/*.zip install.sh --clobber
           else
-            gh release create "$GITHUB_REF_NAME" out/*.zip install.sh --title "$GITHUB_REF_NAME" --generate-notes
+            gh release create "$TAG" out/*.zip install.sh --title "$TAG" --target "$GITHUB_SHA" --generate-notes
           fi
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
