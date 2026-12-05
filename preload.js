@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('api', {
   openFolder: f => ipcRenderer.invoke('open-folder', f),
   openFile: f => ipcRenderer.invoke('open-file', f),
   showFile: f => ipcRenderer.invoke('show-file', f),
+  isFolder: f => ipcRenderer.invoke('is-folder', f),
   defaultFolder: () => ipcRenderer.invoke('default-folder'),
   onJob: cb => ipcRenderer.on('job', (_e, j) => cb(j)),
   isReady: () => ipcRenderer.invoke('is-ready'),

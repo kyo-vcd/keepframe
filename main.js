@@ -270,6 +270,10 @@ const STAGES = [
 ];
 
 ipcMain.handle('download', async (_e, { id, url, quality, folder, compat, subs, overwrite }) => {
+  // 저장 폴더가 없으면 yt-dlp가 엉뚱한 곳에 폴더를 만들려다 권한 오류가 난다. 알아보기 쉬운 오류로 바꾼다
+  try { if (!fs.statSync(folder).isDirectory()) throw 0; } catch {
+    throw new Error(`ERROR: 저장 폴더가 없습니다: ${folder} (폴더 선택 버튼으로 다시 고르세요)`);
+  }
   // 인스타그램 릴스는 제목이 'Video by 계정명'으로 같아서 계정명_릴스코드로 저장한다
   const name = /instagram\.com\//.test(url) ? '%(channel)s_%(id)s' : '%(title)s';
   const args = ['--no-playlist', '--newline', '--ffmpeg-location', ffmpegPath,
@@ -334,6 +338,7 @@ ipcMain.handle('show-file', (_e, file) => {
   return '';
 });
 ipcMain.handle('is-ready', () => ytdlpReady); // 화면을 새로고침해도 준비 상태를 알 수 있게
+ipcMain.handle('is-folder', (_e, f) => { try { return fs.statSync(f).isDirectory(); } catch { return false; } });
 ipcMain.handle('default-folder', () => app.getPath('downloads'));
 
 // 내장 브라우저에서 영상 링크 우클릭 → 바로 다운로드

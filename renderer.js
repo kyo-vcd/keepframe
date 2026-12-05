@@ -52,9 +52,12 @@ function setFolder(f) {
   localStorage.setItem('folder', f);
 }
 // 마지막으로 고른 폴더를 기억한다
+// 기억한 폴더가 없어졌거나 잘못 저장됐으면(예: 링크가 섞여 들어감) 기본 폴더(다운로드)로 되돌린다
 const saved = localStorage.getItem('folder');
-if (saved) setFolder(saved);
-else api.defaultFolder().then(setFolder);
+(async () => {
+  if (saved && await api.isFolder(saved)) setFolder(saved);
+  else setFolder(await api.defaultFolder());
+})();
 
 let toastTimer;
 function toast(msg) {
@@ -280,10 +283,13 @@ $('quality').onclick = e => {
 
 // 저장 경로: 직접 입력(Enter) 또는 폴더 선택
 $('folderInput').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
-$('folderInput').onchange = () => {
+// 있는 폴더만 받는다. 링크를 잘못 붙여넣어도 경로가 망가지지 않게 한다
+$('folderInput').onchange = async () => {
   const v = $('folderInput').value.trim();
-  if (/^([a-zA-Z]:[\\/]|\/|\\\\)/.test(v)) setFolder(v);
-  else { toast('전체 경로를 입력하세요 (예: D:\\Videos)'); setFolder(folder); }
+  if (/^https?:|:\/\//i.test(v)) { toast('저장 경로 칸입니다. 영상 링크는 아래 링크 칸에 붙여넣으세요'); return setFolder(folder); }
+  if (!/^([a-zA-Z]:[\\/]|\/|\\\\)/.test(v)) { toast('전체 경로를 입력하세요 (예: D:\\Videos)'); return setFolder(folder); }
+  if (!await api.isFolder(v)) { toast('없는 폴더입니다. 폴더 선택 버튼으로 고르세요'); return setFolder(folder); }
+  setFolder(v);
 };
 $('pick').onclick = async () => {
   const f = await api.pickFolder();
