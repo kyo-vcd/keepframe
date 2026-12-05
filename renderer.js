@@ -224,12 +224,18 @@ async function run(item) {
   } catch (e) {
     el.className = 'job fail';
     const state = el.querySelector('.state');
-    state.textContent = '실패 또는 취소됨 · ';
-    state.title = e.message;
+    // IPC가 붙이는 "Error invoking remote method ..." 앞부분을 떼고, yt-dlp의 ERROR 줄을 카드에 보여 준다
+    const full = e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+    const reason = (full.match(/^ERROR: .*$/m) || [full.split('\n').pop()])[0].replace(/^ERROR: /, '');
+    state.textContent = /^ERROR: /m.test(full) ? `실패: ${reason.slice(0, 160)} · ` : '실패 또는 취소됨 · ';
+    state.title = full;
     const b = document.createElement('button');
     b.textContent = '다시 시도';
     b.onclick = () => { el.remove(); start({ ...job, title: titleOf(), thumb: el.dataset.thumb }); };
-    state.append(b);
+    const c = document.createElement('button');
+    c.textContent = '오류 복사';
+    c.onclick = () => { navigator.clipboard.writeText(full); toast('오류 내용을 복사했습니다'); };
+    state.append(b, ' · ', c);
     const x = el.querySelector('.x');
     x.title = '닫기';
     x.onclick = () => el.remove();
