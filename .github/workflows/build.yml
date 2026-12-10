@@ -59,6 +59,7 @@ jobs:
           name: Keepframe-${{ matrix.target }}
           path: dist/*.zip   # 압축을 풀고 바로 실행 (설치 불필요)
           if-no-files-found: error
+          retention-days: 1   # 배포 파일은 Release에 있으므로 하루만 보관
 
   # 로그인 없이 누구나 받을 수 있도록 Release에 올린다 (Actions 결과물은 로그인 필요)
   release:
